@@ -13,6 +13,10 @@ typedef enum vl_type
 	*/
 	VL_INFO,
 	/**
+	  Used for important log messages.
+	*/
+	VL_IMPORTANT,
+	/**
 	  Used to signal that an operation
 	  was successful.
 	*/
@@ -114,7 +118,35 @@ typedef struct vl_color
   Pink.
 */
 #define VL_PINK (vl_color) { 255, 0, 130 }
+/**
+  Light violet.
+*/
+#define VL_LIGHT_VIOLET (vl_color) { 145, 75, 200 }
+/**
+  Violet.
+*/
+#define VL_VIOLET (vl_color) { 130, 30, 200 }
 
+/**
+  Represents a color set for the different log
+  levels in VibrantLogs.
+
+  A color set includes a prefix color and a main
+  color. The prefix color is used for the '[LOG LEVEL]'
+  part, and the main color is used for the actual
+  message being printed.
+*/
+typedef struct vl_color_set
+{
+	/**
+	  The prefix color.
+	*/
+	vl_color prefix;
+	/**
+	  The main color.
+	*/
+	vl_color main;
+} vl_color_set;
 /**
   Represents the color scheme of VibrantLogs.
 
@@ -123,164 +155,125 @@ typedef struct vl_color
 typedef struct vl_color_scheme
 {
 	/**
+	  The color set for VL_INFO messages.
+	*/
+	vl_color_set info_colors;
+	/**
+	  The color set for VL_IMPORTANT messages.
+	*/
+	vl_color_set important_colors;
+	/**
+	  The color set for VL_SUCCESS messages.
+	*/
+	vl_color_set success_colors;
+	/**
+	  The color set for VL_DEBUG messages.
+	*/
+	vl_color_set debug_colors;
+	/**
+	  The color set for VL_WARNING messages.
+	*/
+	vl_color_set warning_colors;
+	/**
+	  The color set for VL_ERROR messages.
+	*/
+	vl_color_set error_colors;
+	/**
 	  The color of the time (if printed).
 
-	  @see vl_config.
-	  @see vl_use_config(vl_config).
+	  @see vl_config
+	  @see vl_use_config(vl_config)
+	  @see vl_curr_config()
 	*/
 	vl_color time_color;
 	/**
 	  The color of the date (if printed).
 
-	  @see vl_config.
-	  @see vl_use_config(vl_config).
+	  @see vl_config
+	  @see vl_use_config(vl_config)
+	  @see vl_curr_config()
 	*/
 	vl_color date_color;
-	/**
-	  The color of the prefix of info messages.
-	*/
-	vl_color info_prefix_color;
-	/**
-	  The main color of info messages.
-	*/
-	vl_color info_color;
-	/**
-	  The color of the prefix of successful operation messages.
-	*/
-	vl_color success_prefix_color;
-	/**
-	  The main color of successful operation messages.
-	*/
-	vl_color success_color;
-	/**
-	  The color of the prefix of debug messages.
-	*/
-	vl_color debug_prefix_color;
-	/**
-	  The main color of debug messages.
-	*/
-	vl_color debug_color;
-	/**
-	  The color of the prefix of warning messages.
-	*/
-	vl_color warning_prefix_color;
-	/**
-	  The main color of warning messages.
-	*/
-	vl_color warning_color;
-	/**
-	  The color of the prefix of error messages.
-	*/
-	vl_color error_prefix_color;
-	/**
-	  The main color of error messages.
-	*/
-	vl_color error_color;
 } vl_color_scheme;
 
 /**
   The default color scheme of VibrantLogs.
 */
 #define VL_COLOR_SCHEME_DEFAULT (vl_color_scheme) { \
-		.time_color = VL_WHITE, \
-		.date_color = (vl_color) { 190, 190, 190 }, \
-		.info_prefix_color = VL_LIGHT_BLUE, \
-		.info_color = VL_BLUE, \
-		.success_prefix_color = VL_LIGHT_GREEN, \
-		.success_color = VL_GREEN, \
-		.debug_prefix_color = VL_LIGHT_ORANGE, \
-		.debug_color = VL_ORANGE, \
-		.warning_prefix_color = VL_LIGHT_YELLOW, \
-		.warning_color = VL_YELLOW, \
-		.error_prefix_color = VL_LIGHT_RED, \
-		.error_color = VL_RED \
-	};
+		.info_colors = { VL_LIGHT_BLUE, VL_BLUE }, \
+		.important_colors = { VL_LIGHT_VIOLET, VL_VIOLET }, \
+		.success_colors = { VL_LIGHT_GREEN, VL_GREEN }, \
+		.debug_colors = { VL_LIGHT_ORANGE, VL_ORANGE }, \
+		.warning_colors = { VL_LIGHT_YELLOW, VL_YELLOW }, \
+		.error_colors = { VL_LIGHT_RED, VL_RED }, \
+		.time_color = VL_GRAY, \
+		.date_color = { 150, 150, 150 } \
+	}
 /**
   A dimmer version of the default color scheme.
 */
 #define VL_COLOR_SCHEME_DEFAULT_DIM (vl_color_scheme) { \
-		.time_color = VL_LIGHT_GRAY, \
-		.date_color = (vl_color) { 150, 150, 150 }, \
-		.info_prefix_color = (vl_color) { 25, 115, 180 }, \
-		.info_color = (vl_color) { 25, 200, 200 }, \
-		.success_prefix_color = (vl_color) { 15, 150, 15 }, \
-		.success_color = (vl_color) { 30, 200, 30 }, \
-		.debug_prefix_color = (vl_color) { 175, 115, 15 }, \
-		.debug_color = (vl_color) { 190, 135, 30 }, \
-		.warning_prefix_color = (vl_color) { 170, 170, 20 }, \
-		.warning_color = (vl_color) { 200, 200, 30 }, \
-		.error_prefix_color = (vl_color) { 175, 15, 15 }, \
-		.error_color = (vl_color) { 200, 25, 25 } \
-	};
-
+		.info_colors = { { 25, 115, 180 }, { 25, 200, 200 }}, \
+		.important_colors = { { 110, 65, 160 }, { 120, 40, 160}}, \
+		.success_colors = { { 15, 150, 15 }, { 30, 200, 30 }}, \
+		.debug_colors = { { 175, 115, 15 }, { 190, 135, 30 }}, \
+		.warning_colors = { { 170, 170, 20 }, { 200, 200, 30 }}, \
+		.error_colors = { { 175, 15, 15 }, { 200, 25, 25 }}, \
+		.time_color = VL_GRAY, \
+		.date_color = { 150, 150, 150 } \
+	}
 /**
   The Candy Land color scheme.
 */
 #define VL_COLOR_SCHEME_CANDY_LAND (vl_color_scheme) { \
-		.time_color = (vl_color) { 255, 0, 100 }, \
-		.date_color = VL_PINK, \
-		.info_prefix_color = (vl_color) { 75, 150, 225 }, \
-		.info_color = (vl_color) { 0, 125, 255 }, \
-		.success_prefix_color = (vl_color) { 35, 210, 100 }, \
-		.success_color = (vl_color) { 0, 255, 100 }, \
-		.debug_prefix_color = (vl_color) { 200, 170, 50 }, \
-		.debug_color = (vl_color) { 225, 180, 15 }, \
-		.warning_prefix_color = (vl_color) { 225, 145, 75 }, \
-		.warning_color = (vl_color) { 255, 130, 0 }, \
-		.error_prefix_color = (vl_color) { 100, 45, 150 }, \
-		.error_color = (vl_color) { 140, 0, 255 } \
-	};
+		.info_colors = { { 75, 150, 225 }, { 0, 125, 255 }}, \
+		.important_colors = { VL_LIGHT_RED, VL_RED }, \
+		.success_colors = { { 35, 210, 100 }, { 0, 255, 100 }}, \
+		.debug_colors = { { 200, 170, 50 }, { 225, 180, 15 }}, \
+		.warning_colors = { { 225, 145, 75 }, { 225, 130, 0 }}, \
+		.error_colors = { { 100, 45, 150 }, { 140, 0, 255 }}, \
+		.time_color = { 255, 0, 100 }, \
+		.date_color = VL_PINK \
+	}
 /**
   The Cloudy color scheme.
 */
 #define VL_COLOR_SCHEME_CLOUDY (vl_color_scheme) { \
-		.time_color = (vl_color) { 190, 190, 190 }, \
-		.date_color = (vl_color) { 210, 210, 245 }, \
-		.info_prefix_color = (vl_color) { 60, 100, 150 }, \
-		.info_color = (vl_color) { 35, 115, 190 }, \
-		.success_prefix_color = (vl_color) { 75, 190, 85 }, \
-		.success_color = (vl_color) { 60, 255, 75 }, \
-		.debug_prefix_color = (vl_color) { 60, 160, 175 }, \
-		.debug_color = (vl_color) { 20, 190, 210 }, \
-		.warning_prefix_color = VL_LIGHT_YELLOW, \
-		.warning_color = (vl_color) VL_YELLOW, \
-		.error_prefix_color = (vl_color) { 185, 125, 55 }, \
-		.error_color = (vl_color) { 210, 125, 25 } \
-	};
+		.info_colors = { { 60, 100, 150 }, { 35, 115, 190 }}, \
+		.important_colors = { VL_LIGHT_PINK, VL_PINK }, \
+		.success_colors = { { 75, 190, 85 }, { 60, 255, 75 }}, \
+		.debug_colors = { { 60, 160, 175 }, { 20, 190, 210 }}, \
+		.warning_colors = { VL_LIGHT_YELLOW, VL_YELLOW }, \
+		.error_colors = { { 185, 125, 55 }, { 210, 125, 25 }}, \
+		.time_color = { 190, 190, 190 }, \
+		.date_color = { 210, 210, 245 } \
+	}
 /**
   The Monotone color scheme.
 */
 #define VL_COLOR_SCHEME_MONOTONE (vl_color_scheme) { \
+		.info_colors = { VL_GRAY, VL_WHITE }, \
+		.important_colors = { VL_GRAY, VL_WHITE }, \
+		.success_colors = { VL_GRAY, VL_WHITE }, \
+		.debug_colors = { VL_GRAY, VL_WHITE }, \
+		.warning_colors = { VL_GRAY, VL_WHITE }, \
+		.error_colors = { VL_GRAY, VL_WHITE }, \
 		.time_color = VL_LIGHT_GRAY, \
-		.date_color = (vl_color) { 190, 190, 190 }, \
-		.info_prefix_color = VL_GRAY, \
-		.info_color = VL_WHITE, \
-		.success_prefix_color = VL_GRAY, \
-		.success_color = VL_WHITE, \
-		.debug_prefix_color = VL_GRAY, \
-		.debug_color = VL_WHITE, \
-		.warning_prefix_color = VL_GRAY, \
-		.warning_color = VL_WHITE, \
-		.error_prefix_color = VL_GRAY, \
-		.error_color = VL_WHITE \
-	};
+		.date_color = { 190, 190, 190 } \
+	}
 /**
   The Wizard color scheme.
 */
 #define VL_COLOR_SCHEME_WIZARD (vl_color_scheme) { \
-		.time_color = (vl_color) { 110, 145, 210 }, \
-		.date_color = (vl_color) { 100, 145, 255 }, \
-		.info_prefix_color = (vl_color) { 130, 100, 30 }, \
-		.info_color = (vl_color) { 170, 115, 10 }, \
-		.success_prefix_color = (vl_color) { 170, 170, 50 }, \
-		.success_color = (vl_color) { 200, 200, 15 }, \
-		.debug_prefix_color = (vl_color) { 40, 160, 170 }, \
-		.debug_color = (vl_color) { 20, 190, 200 }, \
-		.warning_prefix_color = (vl_color) { 100, 150, 50 }, \
-		.warning_color = (vl_color) { 110, 180, 30 }, \
-		.error_prefix_color = (vl_color) { 160, 60, 60 }, \
-		.error_color = (vl_color) { 200, 30, 30 } \
-	};
+		.info_colors = { { 130, 100, 30 }, { 170, 115, 10 }}, \
+		.important_colors = { { 60, 180, 150 }, { 30, 200, 170 }}, \
+		.success_colors = { { 170, 170, 50 }, { 200, 200, 15 }}, \
+		.debug_colors = { { 40, 160, 170 }, { 20, 190, 200 }}, \
+		.warning_colors = { { 100, 150, 50 }, { 110, 180, 30 }}, \
+		.error_colors = { { 160, 60, 60 }, { 200, 30, 30 }}, \
+		.time_color = { 100, 130, 170 }, \
+		.date_color = { 100, 145, 255 } \
+	}
 
 /**
   Represents a custom config for VibrantLogs.
@@ -404,6 +397,10 @@ typedef struct vl_config
   @note This must be called for VibrantLogs
   to work properly.
 
+  @important This function modifies the current
+  config of VibrantLogs by setting the 'output_destination'
+  field to 'stdout.'
+
   @return 1 on success, 0 on failure.
 */
 VL_API int vl_init(void);
@@ -422,11 +419,13 @@ VL_API int vl_shutdown(void);
 /**
   Sets the config of VibrantLogs.
 
-  @see vl_config.
+  @see vl_config
 */
 VL_API void vl_use_config(vl_config cfg);
 /**
   Obtains the current config of VibrantLogs.
+
+  @note This will never return NULL.
 */
 VL_API vl_config *vl_curr_config(void);
 

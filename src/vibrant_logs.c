@@ -60,7 +60,7 @@ static scheduled_msg scheduled_msgs[MAX_DELAY_MSGS];
 static size_t scheduled_msg_count = 0;
 
 static bool init = false;
-static vl_config config = {0};
+static vl_config config = { .colors = VL_COLOR_SCHEME_DEFAULT, .output_destination = NULL, .log_level = VL_INFO, .print_time = true, .print_date = false, .print_full_day_name = false, .print_abbrev_day_name = false, .print_full_month_name = false, .print_abbrev_month_name = false };
 
 // macro for quickly obtaining the RGB value of a color (used when printing to shorten lines)
 #define rgb(color) color.r, color.g, color.b
@@ -277,95 +277,66 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 	{
 		// no check for 'use_colors' here since printf uses stdout by default
 		if(print_label)
-			printf("\x1b[38;2;%d;%d;%dm[ ERROR ] \x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.error_prefix_color), rgb(config.colors.error_color), "Failed to allocate memory for VibrantLogs message!\n");
+			printf("\x1b[38;2;%d;%d;%dm[ ERROR ] \x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.error_colors.prefix), rgb(config.colors.error_colors.main), "Failed to allocate memory for VibrantLogs message!\n");
 		else
-			printf("\x1b[38;2;%d;%d;%dm\x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.error_prefix_color), rgb(config.colors.error_color), "Failed to allocate memory for VibrantLogs message!\n");
+			printf("\x1b[38;2;%d;%d;%dm\x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.error_colors.prefix), rgb(config.colors.error_colors.main), "Failed to allocate memory for VibrantLogs message!\n");
 		return 0;
 	}
+
+	// determine label and colors
+	const char *label = "";
+	vl_color prefix_color = {0};
+	vl_color main_color = {0};
 
 	switch(type)
 	{
 		case VL_INFO:
-			if(print_label)
-			{
-				if(use_colors)
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm[ INFO ] \x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.info_prefix_color), rgb(config.colors.info_color), msg);
-				else
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "[ INFO ] %s", msg);
-			}
-			else
-			{
-				if(use_colors)
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm\x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.info_prefix_color), rgb(config.colors.info_color), msg);
-				else
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "%s", msg);
-			}
+			label = "[ INFO ]";
+			prefix_color = config.colors.info_colors.prefix;
+			main_color = config.colors.info_colors.main;
+			break;
+		case VL_IMPORTANT:
+			label = "[ IMPORTANT ]";
+			prefix_color = config.colors.important_colors.prefix;
+			main_color = config.colors.important_colors.main;
 			break;
 		case VL_SUCCESS:
-			if(print_label)
-			{
-				if(use_colors)
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm[ SUCCESS ] \x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.success_prefix_color), rgb(config.colors.success_color), msg);
-				else
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "[ SUCCESS ] %s", msg);
-			}
-			else
-			{
-				if(use_colors)
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm\x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.success_prefix_color), rgb(config.colors.success_color), msg);
-				else
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "%s", msg);
-			}
+			label = "[ SUCCESS ]";
+			prefix_color = config.colors.success_colors.prefix;
+			main_color = config.colors.success_colors.main;
 			break;
 		case VL_DEBUG:
-			if(print_label)
-			{
-				if(use_colors)
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm[ DEBUG ] \x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.debug_prefix_color), rgb(config.colors.debug_color), msg);
-				else
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "[ DEBUG ] %s", msg);
-			}
-			else
-			{
-				if(use_colors)
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm\x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.debug_prefix_color), rgb(config.colors.debug_color), msg);
-				else
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "%s", msg);
-			}
+			label = "[ DEBUG ]";
+			prefix_color = config.colors.debug_colors.prefix;
+			main_color = config.colors.debug_colors.main;
 			break;
 		case VL_WARNING:
-			if(print_label)
-			{
-				if(use_colors)
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm[ WARNING ] \x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.warning_prefix_color), rgb(config.colors.warning_color), msg);
-				else
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "[ WARNING ] %s", msg);
-			}
-			else
-			{
-				if(use_colors)
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm\x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.warning_prefix_color), rgb(config.colors.warning_color), msg);
-				else
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "%s", msg);
-			}
+			label = "[ WARNING ]";
+			prefix_color = config.colors.warning_colors.prefix;
+			main_color = config.colors.warning_colors.main;
 			break;
 		case VL_ERROR:
 		default:
-			if(print_label)
-			{
-				if(use_colors)
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm[ ERROR ] \x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.error_prefix_color), rgb(config.colors.error_color), msg);
-				else
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "[ ERROR ] %s", msg);
-			}
-			else
-			{
-				if(use_colors)
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm\x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.error_prefix_color), rgb(config.colors.error_color), msg);
-				else
-					get_fmt_str_auto_realloc(&final_str, &final_str_size, "%s", msg);
-			}
+			label = "[ ERROR ]";
+			prefix_color = config.colors.error_colors.prefix;
+			main_color = config.colors.error_colors.main;
 			break;
+	}
+
+	// determine how to print the message, using the chosen label and colors from above:
+	if(print_label)
+	{
+		if(use_colors)
+			get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm%s \x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(prefix_color), label, rgb(main_color), msg);
+		else
+			get_fmt_str_auto_realloc(&final_str, &final_str_size, "%s %s", label, msg);
+	}
+	else
+	{
+		if(use_colors)
+			get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(main_color), msg);
+		else
+			get_fmt_str_auto_realloc(&final_str, &final_str_size, "%s", msg);
 	}
 
 	// write final string to output
@@ -381,18 +352,12 @@ int vl_init()
 	if(init)
 		return 0;
 
-	// default config:
-	config.colors = VL_COLOR_SCHEME_DEFAULT;
-	config.output_destination = stdout;
-	config.log_level = VL_INFO;
-	config.print_time = true;
-	config.print_date = false;
-	config.print_full_day_name = false;
-	config.print_abbrev_day_name = false;
-	config.print_full_month_name = false;
-	config.print_abbrev_month_name = false;
-
 	init = true;
+
+	// use stdout as default output destination
+	config.output_destination = stdout;
+
+	vl_log(VL_IMPORTANT, "VibrantLogs successfully initialized!\n");
 
 	return 1;
 }
@@ -430,7 +395,7 @@ int vl_shutdown()
 	delayed_msg_count = 0;
 	scheduled_msg_count = 0;
 
-	vl_log(VL_SUCCESS, "VibrantLogs successfully shutdown!\n");
+	vl_log(VL_IMPORTANT, "VibrantLogs successfully shutdown!\n");
 
 	return 1;
 }

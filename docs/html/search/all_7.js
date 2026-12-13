@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['output_5fdestination_0',['output_destination',['../db/db9/structvl__config.html#a19e25e4351c2d78debabbdeb5b5dc4df',1,'vl_config']]]
+  ['main_0',['main',['../dc/dc4/structvl__color__set.html#a906cd7fb0738c0e1e9c801f2164a1dcb',1,'vl_color_set']]]
 ];
