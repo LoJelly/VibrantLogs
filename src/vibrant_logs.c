@@ -145,7 +145,7 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 	}
 
 	// check for log level and the type given
-	if(type == VL_INFO && (config.log_level == VL_WARNING || config.log_level == VL_ERROR))
+	if((type == VL_INFO || type == VL_IMPORTANT) && (config.log_level == VL_WARNING || config.log_level == VL_ERROR))
 		return 1;
 	if(type == VL_WARNING && config.log_level == VL_ERROR)
 		return 1;
@@ -162,7 +162,7 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 		// obtain formatted time string
 		char time_str[TIME_STR_LEN + 21]; // time string (11 chars) + format string (21 chars) = 32
 		if(use_colors)
-			get_fmt_str_buf(time_str, sizeof(time_str), "\x1b[38;2;%d;%d;%dm%s ", rgb(config.colors.time_color), time_buf);
+			get_fmt_str_buf(time_str, sizeof(time_str), "\033[38;2;%d;%d;%dm%s ", rgb(config.colors.time_color), time_buf);
 		else
 			get_fmt_str_buf(time_str, sizeof(time_str), "%s ", time_buf);
 
@@ -262,7 +262,7 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 		// obtain formatted date string
 		char date_str[DATE_STR_LEN + 21]; // date string (20 chars) + format string (21 chars) = 41
 		if(use_colors)
-			get_fmt_str_buf(date_str, sizeof(date_str), "\x1b[38;2;%d;%d;%dm%s ", rgb(config.colors.date_color), date_buf);
+			get_fmt_str_buf(date_str, sizeof(date_str), "\033[38;2;%d;%d;%dm%s ", rgb(config.colors.date_color), date_buf);
 		else
 			get_fmt_str_buf(date_str, sizeof(date_str), "%s ", date_buf);
 
@@ -277,9 +277,9 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 	{
 		// no check for 'use_colors' here since printf uses stdout by default
 		if(print_label)
-			printf("\x1b[38;2;%d;%d;%dm[ ERROR ] \x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.error_colors.prefix), rgb(config.colors.error_colors.main), "Failed to allocate memory for VibrantLogs message!\n");
+			printf("\033[38;2;%d;%d;%dm[ ERROR ] \033[38;2;%d;%d;%dm%s\033[0m", rgb(config.colors.error_colors.prefix), rgb(config.colors.error_colors.main), "Failed to allocate memory for VibrantLogs message!\n");
 		else
-			printf("\x1b[38;2;%d;%d;%dm\x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(config.colors.error_colors.prefix), rgb(config.colors.error_colors.main), "Failed to allocate memory for VibrantLogs message!\n");
+			printf("\033[38;2;%d;%d;%dm\033[38;2;%d;%d;%dm%s\033[0m", rgb(config.colors.error_colors.prefix), rgb(config.colors.error_colors.main), "Failed to allocate memory for VibrantLogs message!\n");
 		return 0;
 	}
 
@@ -327,14 +327,14 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 	if(print_label)
 	{
 		if(use_colors)
-			get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm%s \x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(prefix_color), label, rgb(main_color), msg);
+			get_fmt_str_auto_realloc(&final_str, &final_str_size, "\033[38;2;%d;%d;%dm%s \033[38;2;%d;%d;%dm%s\033[0m", rgb(prefix_color), label, rgb(main_color), msg);
 		else
 			get_fmt_str_auto_realloc(&final_str, &final_str_size, "%s %s", label, msg);
 	}
 	else
 	{
 		if(use_colors)
-			get_fmt_str_auto_realloc(&final_str, &final_str_size, "\x1b[38;2;%d;%d;%dm%s\x1b[0m", rgb(main_color), msg);
+			get_fmt_str_auto_realloc(&final_str, &final_str_size, "\033[38;2;%d;%d;%dm%s\033[0m", rgb(main_color), msg);
 		else
 			get_fmt_str_auto_realloc(&final_str, &final_str_size, "%s", msg);
 	}
@@ -356,6 +356,17 @@ int vl_init()
 
 	// use stdout as default output destination
 	config.output_destination = stdout;
+
+	vl_log(VL_IMPORTANT, "VibrantLogs successfully initialized!\n");
+
+	return 1;
+}
+int vl_init_cfg()
+{
+	if(init)
+		return 0;
+
+	init = true;
 
 	vl_log(VL_IMPORTANT, "VibrantLogs successfully initialized!\n");
 

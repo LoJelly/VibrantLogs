@@ -305,8 +305,11 @@ typedef struct vl_config
 	  allowed through. For example, if the log level
 	  is VL_ERROR, only error messages are printed,
 	  but if the log level is VL_WARNING, then both
-	  warning and error messages are shown. The VL_DEBUG
-	  and VL_SUCCESS log types are exceptions to this rule.
+	  warning and error messages are shown. If the log
+	  level is VL_IMPORTANT, only important, warning, and error
+	  messages are printed. If it is equal to VL_INFO, all messages
+	  are printed. The VL_DEBUG and VL_SUCCESS log types will
+	  not affect what messages are printed.
 	*/
 	vl_type log_level;
 	/**
@@ -399,11 +402,23 @@ typedef struct vl_config
 
   @important This function modifies the current
   config of VibrantLogs by setting the 'output_destination'
-  field to 'stdout.'
+  field to 'stdout.' If you have set the output destination
+  to a file, use vl_init_cfg() instead.
 
   @return 1 on success, 0 on failure.
+
+  @see vl_init_cfg()
 */
 VL_API int vl_init(void);
+/**
+  Same as vl_init() but assumes the user has set the current
+  VibrantLogs config.
+
+  @see vl_config
+  @see vl_curr_config()
+  @see vl_use_config(vl_config)
+*/
+VL_API int vl_init_cfg(void);
 /**
   Determines if VibrantLogs has been
   initialized yet.

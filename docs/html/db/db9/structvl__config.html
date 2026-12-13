@@ -143,9 +143,9 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 <p>The log level of VibrantLogs.</p>
-<p>This acts as a filter for which log messages are allowed through. For example, if the log level is VL_ERROR, only error messages are printed, but if the log level is VL_WARNING, then both warning and error messages are shown. The VL_DEBUG and VL_SUCCESS log types are exceptions to this rule. </p>
+<p>This acts as a filter for which log messages are allowed through. For example, if the log level is VL_ERROR, only error messages are printed, but if the log level is VL_WARNING, then both warning and error messages are shown. If the log level is VL_IMPORTANT, only important, warning, and error messages are printed. If it is equal to VL_INFO, all messages are printed. The VL_DEBUG and VL_SUCCESS log types will not affect what messages are printed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00311">311</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00314">314</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
 
 </div>
 </div>
@@ -182,7 +182,7 @@ Public Attributes</h2></td></tr>
 <dl class="section note"><dt>Note</dt><dd>If this is true, this will result in the day's abbreviated name being used. Additionally, if this and 'print_full_day_name' are both true, 'print_full_day_name' takes precedence.</dd></dl>
 <dl class="section important"><dt>Important</dt><dd>For day names to print, 'print_date' also needs to be true. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00349">349</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00352">352</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
 
 </div>
 </div>
@@ -201,7 +201,7 @@ Public Attributes</h2></td></tr>
 <dl class="section note"><dt>Note</dt><dd>If this is true, this will result in the month's abbreviated name being used. Additionally, if this and 'print_full_month_name' are both true, 'print_full_month_name' takes precedence.</dd></dl>
 <dl class="section important"><dt>Important</dt><dd>For month names to print, 'print_date' also needs to be true. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00377">377</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00380">380</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
 
 </div>
 </div>
@@ -218,7 +218,7 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 <p>Indicates whether or not VibrantLogs will print the current date. This includes the day, month, and year. This is false by default. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00323">323</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00326">326</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
 
 </div>
 </div>
@@ -237,7 +237,7 @@ Public Attributes</h2></td></tr>
 <dl class="section note"><dt>Note</dt><dd>If this is true, this will result in the day's full name being used. Additionally, if this and 'print_abbrev_day_name' are both true, 'print_full_day_name' takes precedence.</dd></dl>
 <dl class="section important"><dt>Important</dt><dd>For day names to print, 'print_date' also needs to be true. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00336">336</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00339">339</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
 
 </div>
 </div>
@@ -256,7 +256,7 @@ Public Attributes</h2></td></tr>
 <dl class="section note"><dt>Note</dt><dd>If this is true, this will result in the month's full name being used. Additionally, if this and 'print_abbrev_month_name' are both true, 'print_full_month_name' takes precedence.</dd></dl>
 <dl class="section important"><dt>Important</dt><dd>For month names to print, 'print_date' also needs to be true. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00363">363</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00366">366</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
 
 </div>
 </div>
@@ -273,7 +273,7 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 <p>Indicates whether or not VibrantLogs will print the current time. This is true by default. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00316">316</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d25/vibrant__logs_8h_source.html#l00319">319</a> of file <a class="el" href="../../da/d25/vibrant__logs_8h_source.html">vibrant_logs.h</a>.</p>
 
 </div>
 </div>

@@ -48,6 +48,7 @@ var vibrant__logs_8h =
     [ "vl_delay_log", "da/d25/vibrant__logs_8h.html#a3d9432f7fd8699928a2dad27c4378119", null ],
     [ "vl_delay_print", "da/d25/vibrant__logs_8h.html#a36f1536a6de091179724db24adc141e0", null ],
     [ "vl_init", "da/d25/vibrant__logs_8h.html#a9e2f27e0e7a53c27935b7cbe66d0e2fb", null ],
+    [ "vl_init_cfg", "da/d25/vibrant__logs_8h.html#acdc1c2c3d726e8a01a664f0c72433149", null ],
     [ "vl_is_init", "da/d25/vibrant__logs_8h.html#aa17a9688070033df1bcca306afa95461", null ],
     [ "vl_log", "da/d25/vibrant__logs_8h.html#aed16ae1b5919bc99745d1ec9f73dfd11", null ],
     [ "vl_print", "da/d25/vibrant__logs_8h.html#a34b3ec58e965d2404699864f47219eab", null ],
