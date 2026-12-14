@@ -8,21 +8,19 @@
 
 ## Features
 
-- Colored terminal output
+- Multiple instances of the library can be allocated and customized between different processes
+- Colored terminal output (terminal only)
+- The ability to log to a terminal or a file
 - Fully customizable RGB colors
 - Multiple log levels
-- Delayed log messages
+- Delayed and scheduled log messages
 - Coordination with Timey library to schedule messages using timestamps and datetimes
-- The ability to either log to the console or to a file
 
 *Here is an example of some logs using the DEFAULT, WIZARD, and CANDY_LAND color schemes respectively:*
 
 <div align="center">
     <img src="./example.png" alt="VibrantLogs example">
 </div>
-
-> [!NOTE]
-> VibrantLogs is not thread-safe as of right now.
 
 ## Documentation and Information
 

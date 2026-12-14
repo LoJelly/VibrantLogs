@@ -14,8 +14,8 @@
 #include "timey.h"
 #include "vibrant_logs.h"
 
-// the max number of delayed log messages
-#define MAX_DELAY_MSGS 64
+// the max number of delayed/scheduled log messages
+#define MAX_DELAY_MSGS 32
 // enough chars to fit the time string in VibrantLogs ('[HH:MM:SS]') (includes null terminator)
 #define TIME_STR_LEN 11
 //enough chars to fit the longest possible date string in VibrantLogs ('[MM-DD-YYYY]' or '[MONTH-DD-YYYY]') (includes null terminator)
@@ -39,46 +39,49 @@ typedef struct scheduled_msg
 {
 	// date-time
 	timey_datetime dt;
-	// time stamp
-	timey_timestamp ts;
 	// the message to print
 	char *msg;
 	// log type
 	vl_type type;
-	// if this msg was scheduled using a timestamp only
-	bool scheduled_ts;
 	// should the message label be printed?
 	bool print_label;
 } scheduled_msg;
 
-// storage of all delayed logs:
-static delayed_msg delayed_msgs[MAX_DELAY_MSGS];
-static size_t delayed_msg_count = 0;
-
-// storage of all scheduled logs:
-static scheduled_msg scheduled_msgs[MAX_DELAY_MSGS];
-static size_t scheduled_msg_count = 0;
-
-static bool init = false;
-static vl_config config = { .colors = VL_COLOR_SCHEME_DEFAULT, .output_destination = NULL, .log_level = VL_INFO, .print_time = true, .print_date = false, .print_full_day_name = false, .print_abbrev_day_name = false, .print_full_month_name = false, .print_abbrev_month_name = false };
+// vl_context is opaque in include/vibrant_logs.h, define it here:
+typedef struct vl_context
+{
+	// list of scheduled and delayed messages
+	scheduled_msg scheduled_msgs[MAX_DELAY_MSGS];
+	delayed_msg delayed_msgs[MAX_DELAY_MSGS];
+	// config
+	vl_config config;
+	// number of scheduled and delayed messages
+	size_t num_delayed_msgs;
+	size_t num_scheduled_msgs;
+} vl_context;
 
 // macro for quickly obtaining the RGB value of a color (used when printing to shorten lines)
 #define rgb(color) color.r, color.g, color.b
 
-// determine if config.output_destination is a file/terminal (use colors in terminal only)
-static bool can_use_colors(void)
+// determine if context->config.output_destination is a file/terminal (use colors in terminal only)
+static bool can_use_colors(vl_context *context)
 {
+	if(!context)
+		return false;
+
+	{
 	#ifdef _WIN32
 		DWORD mode;
-		HANDLE h = (HANDLE) _get_osfhandle(_fileno(config.output_destination));
+		HANDLE h = (HANDLE) _get_osfhandle(_fileno(context->config.output_destination));
 
 		if(h == INVALID_HANDLE_VALUE)
 			return false;
 
 		return GetConsoleMode(h, &mode) != 0;
 	#else
-		return isatty(fileno(config.output_destination));
+		return isatty(fileno(context->config.output_destination));
 	#endif
+	}
 }
 
 static void get_fmt_str_buf(char *buf, size_t size, const char *fmt, ...)
@@ -131,10 +134,13 @@ static char *get_fmt_str_auto_realloc(char **buf, size_t *size, const char *fmt,
 }
 
 // print a message:
-static int print_msg(vl_type type, const char *msg, bool print_label, bool print_time, bool print_date, bool print_full_day_name, bool print_abbrev_day_name, bool print_full_month_name, bool print_abbrev_month_name)
+static int print_msg(vl_context *context, vl_type type, const char *msg, bool print_label, bool print_time, bool print_date, bool print_full_day_name, bool print_abbrev_day_name, bool print_full_month_name, bool print_abbrev_month_name)
 {
-	// see if config.output_destination is NULL, indicating vl_init() was never called
-	if(!config.output_destination)
+	if(!context)
+		return 0;
+
+	// see if context->config.output_destination is NULL
+	if(!context->config.output_destination)
 	{
 		// no check for 'use_colors' here since printf uses stdout by default
 		if(print_label)
@@ -145,12 +151,12 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 	}
 
 	// check for log level and the type given
-	if((type == VL_INFO || type == VL_IMPORTANT) && (config.log_level == VL_WARNING || config.log_level == VL_ERROR))
+	if((type == VL_INFO || type == VL_IMPORTANT) && (context->config.log_level == VL_WARNING || context->config.log_level == VL_ERROR))
 		return 1;
-	if(type == VL_WARNING && config.log_level == VL_ERROR)
+	if(type == VL_WARNING && context->config.log_level == VL_ERROR)
 		return 1;
 
-	bool use_colors = can_use_colors();
+	bool use_colors = can_use_colors(context);
 
 	// if 'print_time' is true, obtain and format time string:
 	if(print_time)
@@ -162,12 +168,12 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 		// obtain formatted time string
 		char time_str[TIME_STR_LEN + 21]; // time string (11 chars) + format string (21 chars) = 32
 		if(use_colors)
-			get_fmt_str_buf(time_str, sizeof(time_str), "\033[38;2;%d;%d;%dm%s ", rgb(config.colors.time_color), time_buf);
+			get_fmt_str_buf(time_str, sizeof(time_str), "\033[38;2;%d;%d;%dm%s ", rgb(context->config.colors.time_color), time_buf);
 		else
 			get_fmt_str_buf(time_str, sizeof(time_str), "%s ", time_buf);
 
 		// write time string to output
-		fwrite(time_str, sizeof(char), strlen(time_str), config.output_destination);
+		fwrite(time_str, sizeof(char), strlen(time_str), context->config.output_destination);
 	}
 
 	// if 'print_date' is true, obtain and format date string:
@@ -262,12 +268,12 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 		// obtain formatted date string
 		char date_str[DATE_STR_LEN + 21]; // date string (20 chars) + format string (21 chars) = 41
 		if(use_colors)
-			get_fmt_str_buf(date_str, sizeof(date_str), "\033[38;2;%d;%d;%dm%s ", rgb(config.colors.date_color), date_buf);
+			get_fmt_str_buf(date_str, sizeof(date_str), "\033[38;2;%d;%d;%dm%s ", rgb(context->config.colors.date_color), date_buf);
 		else
 			get_fmt_str_buf(date_str, sizeof(date_str), "%s ", date_buf);
 
 		// write date string to output
-		fwrite(date_str, sizeof(char), strlen(date_str), config.output_destination);
+		fwrite(date_str, sizeof(char), strlen(date_str), context->config.output_destination);
 	}
 
 	// buffer holding final log message (start out with 56 bytes to fit color codes, prefixes, and null terminator)
@@ -277,9 +283,9 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 	{
 		// no check for 'use_colors' here since printf uses stdout by default
 		if(print_label)
-			printf("\033[38;2;%d;%d;%dm[ ERROR ] \033[38;2;%d;%d;%dm%s\033[0m", rgb(config.colors.error_colors.prefix), rgb(config.colors.error_colors.main), "Failed to allocate memory for VibrantLogs message!\n");
+			printf("\033[38;2;%d;%d;%dm[ ERROR ] \033[38;2;%d;%d;%dm%s\033[0m", rgb(context->config.colors.error_colors.prefix), rgb(context->config.colors.error_colors.main), "Failed to allocate memory for VibrantLogs message!\n");
 		else
-			printf("\033[38;2;%d;%d;%dm\033[38;2;%d;%d;%dm%s\033[0m", rgb(config.colors.error_colors.prefix), rgb(config.colors.error_colors.main), "Failed to allocate memory for VibrantLogs message!\n");
+			printf("\033[38;2;%d;%d;%dm\033[38;2;%d;%d;%dm%s\033[0m", rgb(context->config.colors.error_colors.prefix), rgb(context->config.colors.error_colors.main), "Failed to allocate memory for VibrantLogs message!\n");
 		return 0;
 	}
 
@@ -292,34 +298,34 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 	{
 		case VL_INFO:
 			label = "[ INFO ]";
-			prefix_color = config.colors.info_colors.prefix;
-			main_color = config.colors.info_colors.main;
+			prefix_color = context->config.colors.info_colors.prefix;
+			main_color = context->config.colors.info_colors.main;
 			break;
 		case VL_IMPORTANT:
 			label = "[ IMPORTANT ]";
-			prefix_color = config.colors.important_colors.prefix;
-			main_color = config.colors.important_colors.main;
+			prefix_color = context->config.colors.important_colors.prefix;
+			main_color = context->config.colors.important_colors.main;
 			break;
 		case VL_SUCCESS:
 			label = "[ SUCCESS ]";
-			prefix_color = config.colors.success_colors.prefix;
-			main_color = config.colors.success_colors.main;
+			prefix_color = context->config.colors.success_colors.prefix;
+			main_color = context->config.colors.success_colors.main;
 			break;
 		case VL_DEBUG:
 			label = "[ DEBUG ]";
-			prefix_color = config.colors.debug_colors.prefix;
-			main_color = config.colors.debug_colors.main;
+			prefix_color = context->config.colors.debug_colors.prefix;
+			main_color = context->config.colors.debug_colors.main;
 			break;
 		case VL_WARNING:
 			label = "[ WARNING ]";
-			prefix_color = config.colors.warning_colors.prefix;
-			main_color = config.colors.warning_colors.main;
+			prefix_color = context->config.colors.warning_colors.prefix;
+			main_color = context->config.colors.warning_colors.main;
 			break;
 		case VL_ERROR:
 		default:
 			label = "[ ERROR ]";
-			prefix_color = config.colors.error_colors.prefix;
-			main_color = config.colors.error_colors.main;
+			prefix_color = context->config.colors.error_colors.prefix;
+			main_color = context->config.colors.error_colors.main;
 			break;
 	}
 
@@ -340,62 +346,63 @@ static int print_msg(vl_type type, const char *msg, bool print_label, bool print
 	}
 
 	// write final string to output
-	fwrite(final_str, sizeof(char), strlen(final_str), config.output_destination);
+	fwrite(final_str, sizeof(char), strlen(final_str), context->config.output_destination);
 
 	free(final_str);
 
 	return 1;
 }
 
-int vl_init()
+vl_context *vl_init()
 {
-	if(init)
-		return 0;
+	// calloc the context
+	vl_context *context = calloc(1, sizeof(vl_context));
+	if(!context)
+		return NULL;
 
-	init = true;
+	// set default values of this config
+	vl_config *config = &context->config;
+	*config = VL_CONFIG_DEFAULT;
 
-	// use stdout as default output destination
-	config.output_destination = stdout;
+	vl_log(context, VL_IMPORTANT, "VibrantLogs context successfully initialized!\n");
 
-	vl_log(VL_IMPORTANT, "VibrantLogs successfully initialized!\n");
-
-	return 1;
+	return context;
 }
-int vl_init_cfg()
+vl_context *vl_init_custom_config(vl_config *config)
 {
-	if(init)
-		return 0;
+	if(!config)
+		return NULL;
 
-	init = true;
+	// calloc the context
+	vl_context *context = calloc(1, sizeof(vl_context));
+	if(!context)
+		return NULL;
 
-	vl_log(VL_IMPORTANT, "VibrantLogs successfully initialized!\n");
+	// set config
+	context->config = *config;
 
-	return 1;
+	vl_log(context, VL_IMPORTANT, "VibrantLogs context successfully initialized!\n");
+
+	return context;
 }
-bool vl_is_init()
+void vl_destroy(vl_context *context)
 {
-	return init;
-}
-int vl_shutdown()
-{
-	if(!init)
-		return 0;
-
-	init = false;
+	if(!context)
+		return;
 
 	// free the rest of the messages that haven't been freed yet in vl_update(...)
-	for(size_t i = 0; i < delayed_msg_count; ++i)
+	for(size_t i = 0; i < context->num_delayed_msgs; ++i)
 	{
-		delayed_msg *msg = &delayed_msgs[i];
+		delayed_msg *msg = &context->delayed_msgs[i];
 		if(msg->msg)
 		{
 			free(msg->msg);
 			msg->msg = NULL;
 		}
 	}
-	for(size_t i = 0; i < scheduled_msg_count; ++i)
+	for(size_t i = 0; i < context->num_scheduled_msgs; ++i)
 	{
-		scheduled_msg *msg = &scheduled_msgs[i];
+		scheduled_msg *msg = &context->scheduled_msgs[i];
 		if(msg->msg)
 		{
 			free(msg->msg);
@@ -403,24 +410,18 @@ int vl_shutdown()
 		}
 	}
 
-	delayed_msg_count = 0;
-	scheduled_msg_count = 0;
+	context->num_delayed_msgs = 0;
+	context->num_scheduled_msgs = 0;
 
-	vl_log(VL_IMPORTANT, "VibrantLogs successfully shutdown!\n");
+	vl_log(context, VL_IMPORTANT, "VibrantLogs successfully shutdown!\n");
 
-	return 1;
+	// free the context pointer
+	free(context);
+
+	return;
 }
 
-void vl_use_config(vl_config cfg)
-{
-	config = cfg;
-}
-vl_config *vl_curr_config()
-{
-	return &config;
-}
-
-int vl_log(vl_type log_type, const char *fmt, ...)
+int vl_log(vl_context *context, vl_type log_type, const char *fmt, ...)
 {
 	if(!fmt)
 		return 0;
@@ -435,13 +436,13 @@ int vl_log(vl_type log_type, const char *fmt, ...)
 	if(!get_fmt_str_auto_realloc_args(&buf, &buf_size, fmt, args))
 		return 0;
 
-	int success = print_msg(log_type, buf, true, config.print_time, config.print_date, config.print_full_day_name, config.print_abbrev_day_name, config.print_full_month_name, config.print_abbrev_month_name);
+	int success = print_msg(context, log_type, buf, true, context->config.print_time, context->config.print_date, context->config.print_full_day_name, context->config.print_abbrev_day_name, context->config.print_full_month_name, context->config.print_abbrev_month_name);
 
 	free(buf);
 
 	return success;
 }
-int vl_print(vl_type log_type, const char *fmt, ...)
+int vl_print(vl_context *context, vl_type log_type, const char *fmt, ...)
 {
 	if(!fmt)
 		return 0;
@@ -456,16 +457,16 @@ int vl_print(vl_type log_type, const char *fmt, ...)
 	if(!get_fmt_str_auto_realloc_args(&buf, &buf_size, fmt, args))
 		return 0;
 
-	int success = print_msg(log_type, buf, false, false, false, false, false, false, false);
+	int success = print_msg(context, log_type, buf, false, false, false, false, false, false, false);
 
 	free(buf);
 
 	return success;
 }
 
-static int delay_log(vl_type log_type, double seconds, const char *fmt, va_list args, delayed_msg **out_msg)
+static int delay_log(vl_context *context, vl_type log_type, double seconds, const char *fmt, va_list args, delayed_msg **out_msg)
 {
-	if(!init || seconds < 0.0 || delayed_msg_count >= MAX_DELAY_MSGS)
+	if(seconds < 0.0 || context->num_delayed_msgs >= MAX_DELAY_MSGS)
 		return 0;
 
 	size_t buf_size = INIT_MSG_LEN;
@@ -477,51 +478,49 @@ static int delay_log(vl_type log_type, double seconds, const char *fmt, va_list 
 		return 0;
 
 	// search for duplicate message first
-	for(size_t i = 0; i < delayed_msg_count; ++i)
+	for(size_t i = 0; i < context->num_delayed_msgs; ++i)
 	{
-		delayed_msg *existing = &delayed_msgs[i];
+		delayed_msg *existing = &context->delayed_msgs[i];
 		if(existing->type == log_type && strcmp(existing->msg, buf) == 0)
 			return 0;
 	}
 
-	delayed_msg *msg = &delayed_msgs[delayed_msg_count];
+	delayed_msg *msg = &context->delayed_msgs[context->num_delayed_msgs];
 	msg->type = log_type;
 	msg->remaining_time_sec = seconds;
 	msg->print_label = true;
 	msg->msg = buf;
 
-	// TODO does the '\0' have to be inserted at end of msg here?
-
 	if(out_msg)
 		*out_msg = msg;
 
-	delayed_msg_count++;
+	context->num_delayed_msgs++;
 
 	return 1;
 }
-int vl_delay_log(vl_type log_type, double seconds, const char *fmt, ...)
+int vl_delay_log(vl_context *context, vl_type log_type, double seconds, const char *fmt, ...)
 {
-	if(!fmt)
+	if(!context || !fmt)
 		return 0;
 
 	va_list args = NULL;
 	va_start(args, fmt);
 
-	int success = delay_log(log_type, seconds, fmt, args, NULL);
+	int success = delay_log(context, log_type, seconds, fmt, args, NULL);
 	va_end(args);
 
 	return success;
 }
-int vl_delay_print(vl_type log_type, double seconds, const char *fmt, ...)
+int vl_delay_print(vl_context *context, vl_type log_type, double seconds, const char *fmt, ...)
 {
-	if(!fmt)
+	if(!context || !fmt)
 		return 0;
 
 	va_list args = NULL;
 	va_start(args, fmt);
 
 	delayed_msg *msg = NULL;
-	int success = delay_log(log_type, seconds, fmt, args, &msg);
+	int success = delay_log(context, log_type, seconds, fmt, args, &msg);
 	va_end(args);
 
 	if(success)
@@ -530,9 +529,9 @@ int vl_delay_print(vl_type log_type, double seconds, const char *fmt, ...)
 	return 1;
 }
 
-static int schedule_log_dt(vl_type log_type, timey_datetime *dt, const char *fmt, va_list args, scheduled_msg **out_msg)
+static int schedule_log(vl_context *context, vl_type log_type, timey_datetime *dt, const char *fmt, va_list args, scheduled_msg **out_msg)
 {
-	if(!init || scheduled_msg_count >= MAX_DELAY_MSGS)
+	if(context->num_scheduled_msgs >= MAX_DELAY_MSGS)
 		return 0;
 
 	size_t buf_size = INIT_MSG_LEN;
@@ -544,50 +543,29 @@ static int schedule_log_dt(vl_type log_type, timey_datetime *dt, const char *fmt
 		return 0;
 
 	// search for duplicate messages first
-	for(size_t i = 0; i < scheduled_msg_count; ++i)
+	for(size_t i = 0; i < context->num_scheduled_msgs; ++i)
 	{
-		scheduled_msg *existing = &scheduled_msgs[i];
+		scheduled_msg *existing = &context->scheduled_msgs[i];
 		if(existing->type == log_type && strcmp(existing->msg, buf) == 0)
 			return 0;
 	}
 
-	scheduled_msg *msg = &scheduled_msgs[scheduled_msg_count];
+	scheduled_msg *msg = &context->scheduled_msgs[context->num_scheduled_msgs];
 	msg->type = log_type;
 	if(dt)
 		msg->dt = *dt;
-	msg->ts = (timey_timestamp) {0};
-	msg->scheduled_ts = false;
 	msg->print_label = true;
 	msg->msg = buf;
-
-	// TODO does the '\0' have to be inserted at end of msg here?
 
 	if(out_msg)
 		*out_msg = msg;
 
-	scheduled_msg_count++;
+	context->num_scheduled_msgs++;
 
 	return 1;
 }
-static int schedule_log_ts(vl_type log_type, timey_timestamp *ts, const char *fmt, va_list args, scheduled_msg **out_msg)
-{
-	if(!ts)
-		return 0;
 
-	scheduled_msg *msg = NULL;
-	int success = schedule_log_dt(log_type, NULL, fmt, args, &msg);
-
-	if(success)
-	{
-		msg->dt = (timey_datetime) {0};
-		msg->ts = *ts;
-		msg->scheduled_ts = true;
-	}
-
-	return success;
-}
-
-int vl_schedule_log_ts(vl_type log_type, timey_timestamp *ts, const char *fmt, ...)
+int vl_schedule_log_ts(vl_context *context, vl_type log_type, timey_timestamp *ts, const char *fmt, ...)
 {
 	if(!fmt)
 		return 0;
@@ -595,12 +573,14 @@ int vl_schedule_log_ts(vl_type log_type, timey_timestamp *ts, const char *fmt, .
 	va_list args = NULL;
 	va_start(args, fmt);
 
-	int success = schedule_log_ts(log_type, ts, fmt, args, NULL);
+	timey_datetime dt = timey_curr_datetime();
+	dt.time = *ts;
+	int success = schedule_log(context, log_type, &dt, fmt, args, NULL);
 	va_end(args);
 
 	return success;
 }
-int vl_schedule_print_ts(vl_type log_type, struct timey_timestamp *ts, const char *fmt, ...)
+int vl_schedule_print_ts(vl_context *context, vl_type log_type, timey_timestamp *ts, const char *fmt, ...)
 {
 	if(!fmt)
 		return 0;
@@ -608,8 +588,10 @@ int vl_schedule_print_ts(vl_type log_type, struct timey_timestamp *ts, const cha
 	va_list args = NULL;
 	va_start(args, fmt);
 
+	timey_datetime dt = timey_curr_datetime();
+	dt.time = *ts;
 	scheduled_msg *msg = NULL;
-	int success = schedule_log_ts(log_type, ts, fmt, args, &msg);
+	int success = schedule_log(context, log_type, &dt, fmt, args, &msg);
 	va_end(args);
 
 	if(success)
@@ -617,7 +599,7 @@ int vl_schedule_print_ts(vl_type log_type, struct timey_timestamp *ts, const cha
 
 	return success;
 }
-int vl_schedule_log_dt(vl_type log_type, timey_datetime *dt, const char *fmt, ...)
+int vl_schedule_log_dt(vl_context *context, vl_type log_type, timey_datetime *dt, const char *fmt, ...)
 {
 	if(!fmt)
 		return 0;
@@ -625,12 +607,12 @@ int vl_schedule_log_dt(vl_type log_type, timey_datetime *dt, const char *fmt, ..
 	va_list args = NULL;
 	va_start(args, fmt);
 
-	int success = schedule_log_dt(log_type, dt, fmt, args, NULL);
+	int success = schedule_log(context, log_type, dt, fmt, args, NULL);
 	va_end(args);
 
 	return success;
 }
-int vl_schedule_print_dt(vl_type log_type, timey_datetime *dt, const char *fmt, ...)
+int vl_schedule_print_dt(vl_context *context, vl_type log_type, timey_datetime *dt, const char *fmt, ...)
 {
 	if(!fmt)
 		return 0;
@@ -639,7 +621,7 @@ int vl_schedule_print_dt(vl_type log_type, timey_datetime *dt, const char *fmt, 
 	va_start(args, fmt);
 
 	scheduled_msg *msg = NULL;
-	int success = schedule_log_dt(log_type, dt, fmt, args, &msg);
+	int success = schedule_log(context, log_type, dt, fmt, args, &msg);
 	va_end(args);
 
 	// do not print label on the message
@@ -649,13 +631,16 @@ int vl_schedule_print_dt(vl_type log_type, timey_datetime *dt, const char *fmt, 
 	return success;
 }
 
-void vl_update(double delta_time)
+int vl_update(vl_context *context, double delta_time)
 {
+	if(!context)
+		return 0;
+
 	// run through delayed messages:
-	for(size_t i = 0; i < delayed_msg_count;)
+	for(size_t i = 0; i < context->num_delayed_msgs;)
 	{
 		// get current message to work on
-		delayed_msg *msg = &delayed_msgs[i];
+		delayed_msg *msg = &context->delayed_msgs[i];
 
 		// update timer
 		msg->remaining_time_sec -= delta_time;
@@ -663,7 +648,7 @@ void vl_update(double delta_time)
 		// check to see if that message's time has passed
 		if(msg->remaining_time_sec <= 0.0)
 		{
-			print_msg(msg->type, msg->msg, msg->print_label, config.print_time, config.print_date, config.print_full_day_name, config.print_abbrev_day_name, config.print_full_month_name, config.print_abbrev_month_name);
+			print_msg(context, msg->type, msg->msg, msg->print_label, context->config.print_time, context->config.print_date, context->config.print_full_day_name, context->config.print_abbrev_day_name, context->config.print_full_month_name, context->config.print_abbrev_month_name);
 
 			// because the delay_log functions allocate memory for the message, it must be freed here after it has been printed
 			free(msg->msg);
@@ -675,12 +660,12 @@ void vl_update(double delta_time)
 			// see if this msg is the last one in the array
 			if(src_pos >= MAX_DELAY_MSGS)
 				// if so, just decrement count
-				delayed_msg_count--;
+				context->num_delayed_msgs--;
 			else
 			{
 				// otherwise, shift everything after this msg to the left
-				memmove(&delayed_msgs[i], &delayed_msgs[i + 1], (delayed_msg_count - i - 1) * sizeof(*delayed_msgs));
-				delayed_msg_count--;
+				memmove(&context->delayed_msgs[i], &context->delayed_msgs[i + 1], (context->num_delayed_msgs - i - 1) * sizeof(*context->delayed_msgs));
+				context->num_delayed_msgs--;
 			}
 		}
 		else
@@ -688,66 +673,38 @@ void vl_update(double delta_time)
 	}
 
 	// run through scheduled messages:
-	for(size_t i = 0; i < scheduled_msg_count;)
+	for(size_t i = 0; i < context->num_scheduled_msgs;)
 	{
 		// get current timestamp and datetime
 		timey_timestamp now_ts = timey_curr_timestamp();
 		timey_datetime now_dt = timey_curr_datetime();
 
 		// get current message to work on
-		scheduled_msg *msg = &scheduled_msgs[i];
+		scheduled_msg *msg = &context->scheduled_msgs[i];
 
-		// check its timestamp or datetime vs. now_ts and now_dt
-		if(msg->scheduled_ts)
+		// when datetimes are equal, print the message
+		if(timey_datetimes_are_equal(&msg->dt, &now_dt))
 		{
-			// handle timestamp only
-			if(timey_timestamps_are_equal(&msg->ts, &now_ts))
-			{
-				print_msg(msg->type, msg->msg, msg->print_label, config.print_time, config.print_date, config.print_full_day_name, config.print_abbrev_day_name, config.print_full_month_name, config.print_abbrev_month_name);
+			print_msg(context, msg->type, msg->msg, true, context->config.print_time, context->config.print_date, context->config.print_full_day_name, context->config.print_abbrev_day_name, context->config.print_full_month_name, context->config.print_abbrev_month_name);
 
-				// because the schedule_log functions allocate memory for the message, it must be freed here after it has been printed
-				free(msg->msg);
-				msg->msg = NULL;
+			// because the schedule_log functions allocate memory for the message, it must be freed here after it has been printed
+			free(msg->msg);
+			msg->msg = NULL;
 
-				// use same logic from delayed msg removal above:
-				size_t dest_pos = i;
-				size_t src_pos = i + 1;
-				if(src_pos >= MAX_DELAY_MSGS)
-					scheduled_msg_count--;
-				else
-				{
-					memmove(&scheduled_msgs[i], &scheduled_msgs[i + 1], (scheduled_msg_count - i - 1) * sizeof(*scheduled_msgs));
-					scheduled_msg_count--;
-				}
-			}
+			// use same logic from delayed msg removal above:
+			size_t dest_pos = i;
+			size_t src_pos = i + 1;
+			if(src_pos >= MAX_DELAY_MSGS)
+				context->num_scheduled_msgs--;
 			else
-				i++;
+			{
+				memmove(&context->scheduled_msgs[i], &context->scheduled_msgs[i + 1], (context->num_scheduled_msgs - i - 1) * sizeof(*context->scheduled_msgs));
+				context->num_scheduled_msgs--;
+			}
 		}
 		else
-		{
-			// handle datetime
-
-			if(timey_datetimes_are_equal(&msg->dt, &now_dt))
-			{
-				print_msg(msg->type, msg->msg, true, config.print_time, config.print_date, config.print_full_day_name, config.print_abbrev_day_name, config.print_full_month_name, config.print_abbrev_month_name);
-
-				// because the schedule_log functions allocate memory for the message, it must be freed here after it has been printed
-				free(msg->msg);
-				msg->msg = NULL;
-
-				// use same logic from delayed msg removal above:
-				size_t dest_pos = i;
-				size_t src_pos = i + 1;
-				if(src_pos >= MAX_DELAY_MSGS)
-					scheduled_msg_count--;
-				else
-				{
-					memmove(&scheduled_msgs[i], &scheduled_msgs[i + 1], (scheduled_msg_count - i - 1) * sizeof(*scheduled_msgs));
-					scheduled_msg_count--;
-				}
-			}
-			else
-				i++;
-		}
+			i++;
 	}
+
+	return 1;
 }

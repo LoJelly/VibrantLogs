@@ -9,7 +9,7 @@
 typedef enum vl_type
 {
 	/**
-	  Used for normal log messages.
+	  Used fornormal log messages.
 	*/
 	VL_INFO,
 	/**
@@ -380,6 +380,29 @@ typedef struct vl_config
 	bool print_abbrev_month_name;
 } vl_config;
 
+/**
+  A default config struct.
+*/
+#define VL_CONFIG_DEFAULT (vl_config) { \
+		.colors = VL_COLOR_SCHEME_DEFAULT, \
+		.output_destination = stdout, \
+		.log_level = VL_INFO, \
+		.print_time = true, \
+		.print_date = false, \
+		.print_full_day_name = false, \
+		.print_abbrev_day_name = false, \
+		.print_full_month_name = false, \
+		.print_abbrev_month_name = false \
+	};
+
+/**
+  The vl_context struct holds data and state necessary
+  for an instance of VibrantLogs to function properly.
+
+  @see vl_init()
+*/
+typedef struct vl_context vl_context;
+
 #ifdef _WIN32
 	#ifdef VL_DLL
 		#ifdef VL_EXPORTS
@@ -400,49 +423,29 @@ typedef struct vl_config
   @note This must be called for VibrantLogs
   to work properly.
 
-  @important This function modifies the current
-  config of VibrantLogs by setting the 'output_destination'
-  field to 'stdout.' If you have set the output destination
-  to a file, use vl_init_cfg() instead.
+  @return A valid pointer to a vl_config struct
+  on success, NULL on failure. You will need to
+  pass this pointer into vl_shutdown(vl_context*)
+  later.
 
-  @return 1 on success, 0 on failure.
-
-  @see vl_init_cfg()
+  @see vl_init_config(vl_config*)
 */
-VL_API int vl_init(void);
+VL_API vl_context *vl_init(void);
 /**
-  Same as vl_init() but assumes the user has set the current
-  VibrantLogs config.
+  Same as vl_init() but uses the given vl_config
+  in the vl_context struct returned.
 
   @see vl_config
-  @see vl_curr_config()
-  @see vl_use_config(vl_config)
+  @see vl_init()
 */
-VL_API int vl_init_cfg(void);
+VL_API vl_context *vl_init_custom_config(vl_config *config);
 /**
-  Determines if VibrantLogs has been
-  initialized yet.
-*/
-VL_API bool vl_is_init(void);
-/**
-  Shuts down the VibrantLogs library.
+  Destroys an instance of VibrantLogs and
+  frees any memory associated with the given vl_context.
 
-  @return 1 on success, 0 on failure.
+  This function will not execute if 'context' is NULL.
 */
-VL_API int vl_shutdown(void);
-
-/**
-  Sets the config of VibrantLogs.
-
-  @see vl_config
-*/
-VL_API void vl_use_config(vl_config cfg);
-/**
-  Obtains the current config of VibrantLogs.
-
-  @note This will never return NULL.
-*/
-VL_API vl_config *vl_curr_config(void);
+VL_API void vl_destroy(vl_context *context);
 
 /**
   Prints a message.
@@ -452,13 +455,13 @@ VL_API vl_config *vl_curr_config(void);
 
   @return 1 on success, 0 on failure.
 */
-VL_API int vl_log(vl_type log_type, const char *fmt, ...);
+VL_API int vl_log(vl_context *context, vl_type log_type, const char *fmt, ...);
 /**
   Continues printing characters to the last message printed.
 
   @return 1 on success, 0 on failure.
 */
-VL_API int vl_print(vl_type log_type, const char *fmt, ...);
+VL_API int vl_print(vl_context *context, vl_type log_type, const char *fmt, ...);
 /**
   Prints a delayed message.
 
@@ -470,7 +473,7 @@ VL_API int vl_print(vl_type log_type, const char *fmt, ...);
 
   @return 1 on success, 0 on failure.
 */
-VL_API int vl_delay_log(vl_type log_type, double seconds, const char *fmt, ...);
+VL_API int vl_delay_log(vl_context *context, vl_type log_type, double seconds, const char *fmt, ...);
 /**
   Prints a delayed message.
 
@@ -482,7 +485,7 @@ VL_API int vl_delay_log(vl_type log_type, double seconds, const char *fmt, ...);
 
   @return 1 on success, 0 on failure.
 */
-VL_API int vl_delay_print(vl_type log_type, double seconds, const char *fmt, ...);
+VL_API int vl_delay_print(vl_context *context, vl_type log_type, double seconds, const char *fmt, ...);
 
 typedef struct timey_timestamp timey_timestamp;
 typedef struct timey_datetime timey_datetime;
@@ -498,7 +501,7 @@ typedef struct timey_datetime timey_datetime;
 
   @return 1 on success, 0 on failure.
 */
-VL_API int vl_schedule_log_ts(vl_type log_type, struct timey_timestamp *ts, const char *fmt, ...);
+VL_API int vl_schedule_log_ts(vl_context *context, vl_type log_type, struct timey_timestamp *ts, const char *fmt, ...);
 /**
   Schedules a message using a timestamp.
 
@@ -510,7 +513,7 @@ VL_API int vl_schedule_log_ts(vl_type log_type, struct timey_timestamp *ts, cons
 
   @return 1 on success, 0 on failure.
 */
-VL_API int vl_schedule_print_ts(vl_type log_type, struct timey_timestamp *ts, const char *fmt, ...);
+VL_API int vl_schedule_print_ts(vl_context *context, vl_type log_type, struct timey_timestamp *ts, const char *fmt, ...);
 /**
   Schedules a message using a datetime.
 
@@ -522,7 +525,7 @@ VL_API int vl_schedule_print_ts(vl_type log_type, struct timey_timestamp *ts, co
 
   @return 1 on success, 0 on failure.
 */
-VL_API int vl_schedule_log_dt(vl_type log_type, struct timey_datetime *dt, const char *fmt, ...);
+VL_API int vl_schedule_log_dt(vl_context *context, vl_type log_type, struct timey_datetime *dt, const char *fmt, ...);
 /**
   Schedules a message using a datetime.
 
@@ -534,17 +537,20 @@ VL_API int vl_schedule_log_dt(vl_type log_type, struct timey_datetime *dt, const
 
   @return 1 on success, 0 on failure.
 */
-VL_API int vl_schedule_print_dt(vl_type log_type, timey_datetime *dt, const char *fmt, ...);
+VL_API int vl_schedule_print_dt(vl_context *context, vl_type log_type, timey_datetime *dt, const char *fmt, ...);
 
 /**
-  Updates the VibrantLogs library.
+  Updates the VibrantLogs instance given.
 
-  This function is used to update delayed logs.
-  It must be called in the program's event loop.
-  The function also needs the delta time value
-  of the program. Delta time is the time between
-  the last frame and the current frame.
+  This function is used to update delayed
+  and scheduled logs. It must be called in
+  the program's event loop. The function also
+  needs the delta time value of the program.
+  Delta time is the time between the last
+  frame and the current frame.
+
+  @return 1 on success, 0 on failure.
 */
-VL_API void vl_update(double delta_time);
+VL_API int vl_update(vl_context *context, double delta_time);
 
-#endif
+#endif // VIBRANT_LOGS_H
