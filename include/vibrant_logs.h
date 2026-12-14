@@ -393,11 +393,19 @@ typedef struct vl_config
 		.print_abbrev_day_name = false, \
 		.print_full_month_name = false, \
 		.print_abbrev_month_name = false \
-	};
+	}
 
 /**
   The vl_context struct holds data and state necessary
   for an instance of VibrantLogs to function properly.
+
+  @important While the logging functions in VibrantLogs
+  require the first argument to be a vl_context pointer,
+  you can pass in NULL and a default, internal
+  vl_context will be used instead. However, note that this default
+  context is a global context, and can be shared between
+  VibrantLogs instances. It is also not exposed to the user,
+  and cannot be modified.
 
   @see vl_init()
 */

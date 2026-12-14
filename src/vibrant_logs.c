@@ -60,6 +60,27 @@ typedef struct vl_context
 	size_t num_scheduled_msgs;
 } vl_context;
 
+/*
+   a default, internal vl_context that is used when
+   the user provides a NULL vl_context.
+
+   the user can still log messages but it uses a hardcoded
+   context they cannot modify.
+*/
+static vl_context default_vl_context = {
+	.config = {
+		.colors = VL_COLOR_SCHEME_DEFAULT,
+		.output_destination = NULL,
+		.log_level = VL_INFO,
+		.print_time = true,
+		.print_date = false,
+		.print_full_day_name = false,
+		.print_abbrev_day_name = false,
+		.print_full_month_name = false,
+		.print_abbrev_month_name = false
+	}
+};
+
 // macro for quickly obtaining the RGB value of a color (used when printing to shorten lines)
 #define rgb(color) color.r, color.g, color.b
 
@@ -136,8 +157,11 @@ static char *get_fmt_str_auto_realloc(char **buf, size_t *size, const char *fmt,
 // print a message:
 static int print_msg(vl_context *context, vl_type type, const char *msg, bool print_label, bool print_time, bool print_date, bool print_full_day_name, bool print_abbrev_day_name, bool print_full_month_name, bool print_abbrev_month_name)
 {
+	// make sure the default context always uses stdout
+	default_vl_context.config.output_destination = stdout;
+
 	if(!context)
-		return 0;
+		context = &default_vl_context;
 
 	// see if context->config.output_destination is NULL
 	if(!context->config.output_destination)
@@ -500,7 +524,7 @@ static int delay_log(vl_context *context, vl_type log_type, double seconds, cons
 }
 int vl_delay_log(vl_context *context, vl_type log_type, double seconds, const char *fmt, ...)
 {
-	if(!context || !fmt)
+	if(!fmt)
 		return 0;
 
 	va_list args = NULL;
@@ -513,7 +537,7 @@ int vl_delay_log(vl_context *context, vl_type log_type, double seconds, const ch
 }
 int vl_delay_print(vl_context *context, vl_type log_type, double seconds, const char *fmt, ...)
 {
-	if(!context || !fmt)
+	if(!fmt)
 		return 0;
 
 	va_list args = NULL;
