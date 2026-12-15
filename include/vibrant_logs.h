@@ -407,7 +407,7 @@ typedef struct vl_config
   VibrantLogs instances. It is also not exposed to the user,
   and cannot be modified.
 
-  @see vl_init()
+  @see vl_create()
 */
 typedef struct vl_context vl_context;
 
@@ -436,17 +436,17 @@ typedef struct vl_context vl_context;
   pass this pointer into vl_shutdown(vl_context*)
   later.
 
-  @see vl_init_config(vl_config*)
+  @see vl_create_config(vl_config*)
 */
-VL_API vl_context *vl_init(void);
+VL_API vl_context *vl_create(void);
 /**
-  Same as vl_init() but uses the given vl_config
+  Same as vl_create() but uses the given vl_config
   in the vl_context struct returned.
 
   @see vl_config
-  @see vl_init()
+  @see vl_create()
 */
-VL_API vl_context *vl_init_custom_config(vl_config *config);
+VL_API vl_context *vl_create_custom_config(vl_config *config);
 /**
   Destroys an instance of VibrantLogs and
   frees any memory associated with the given vl_context.

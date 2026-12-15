@@ -377,7 +377,7 @@ static int print_msg(vl_context *context, vl_type type, const char *msg, bool pr
 	return 1;
 }
 
-vl_context *vl_init()
+vl_context *vl_create()
 {
 	// calloc the context
 	vl_context *context = calloc(1, sizeof(vl_context));
@@ -392,7 +392,7 @@ vl_context *vl_init()
 
 	return context;
 }
-vl_context *vl_init_custom_config(vl_config *config)
+vl_context *vl_create_custom_config(vl_config *config)
 {
 	if(!config)
 		return NULL;

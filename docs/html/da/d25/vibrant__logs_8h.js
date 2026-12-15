@@ -46,11 +46,11 @@ var vibrant__logs_8h =
       [ "VL_WARNING", "da/d25/vibrant__logs_8h.html#a475d66700920956bc28bd93c12369c44a397c7ead0996132b5982a916efa23192", null ],
       [ "VL_ERROR", "da/d25/vibrant__logs_8h.html#a475d66700920956bc28bd93c12369c44acfccc9885eb9bc26bac52bfeac7f2871", null ]
     ] ],
+    [ "vl_create", "da/d25/vibrant__logs_8h.html#a0e6aba7688b8c789f661457931ffd8dd", null ],
+    [ "vl_create_custom_config", "da/d25/vibrant__logs_8h.html#a9b60ecacf12e8474d8811c1dbdbc23d6", null ],
     [ "vl_delay_log", "da/d25/vibrant__logs_8h.html#a1e2a0f1527d7a4a3c26ac782dcb3e172", null ],
     [ "vl_delay_print", "da/d25/vibrant__logs_8h.html#a6f676fb06069ad20975780500aeae0d2", null ],
     [ "vl_destroy", "da/d25/vibrant__logs_8h.html#a55730b8ba9e6bfec392f0914b3a9b4b5", null ],
-    [ "vl_init", "da/d25/vibrant__logs_8h.html#a42b0b874c74a08b0a0574647ad8b76eb", null ],
-    [ "vl_init_custom_config", "da/d25/vibrant__logs_8h.html#a4163c10e4bdf1715575e0973b22e1d00", null ],
     [ "vl_log", "da/d25/vibrant__logs_8h.html#a483e9a0b4dd099a9844867da8ae20c44", null ],
     [ "vl_print", "da/d25/vibrant__logs_8h.html#a38e93a751bccd92300e014214c502c18", null ],
     [ "vl_schedule_log_dt", "da/d25/vibrant__logs_8h.html#ab6a5f12290be39120aba16df7a86125b", null ],
